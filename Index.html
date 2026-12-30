@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interval - a movie habits survey</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120b12;--card:#1f1420;--line:#3a2a3c;--ink:#fff6e9;--mute:#bba9b8;--gold:#ffc247;--red:#e8465a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#4a1c33 0%,var(--bg) 60%) fixed var(--bg)}
+main{max-width:640px;margin:0 auto;padding:20px 18px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:3px;color:var(--gold)}
+.part{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:2px}
+.reel{display:flex;gap:3px;margin:14px 0 30px;height:8px}
+.reel i{flex:1;background:var(--line);border-radius:2px;transition:background .3s}
+.reel i.on{background:var(--gold)}
+.screen{animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){.screen{animation:none}}
+h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:clamp(44px,12vw,72px);line-height:.98;letter-spacing:1px}
+h1 em{font-style:normal;color:var(--gold)}
+h2{font-size:clamp(23px,6vw,30px);line-height:1.25;outline:none}
+.hint{color:var(--mute);margin:8px 0 22px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid.list{grid-template-columns:1fr}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:15px 14px;min-height:60px;position:relative;line-height:1.3}
+.opt .e{font-size:24px}
+.opt.sel{border-color:var(--gold);background:#3a2616}
+.badge{position:absolute;top:-8px;right:-6px;background:var(--gold);color:#201000;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:700;display:grid;place-items:center}
+.row{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.stars button{background:none;border:0;font-size:32px;color:var(--line);padding:0 3px}
+.stars button.on{color:var(--gold)}
+.big{font-family:'Bebas Neue',sans-serif;font-size:72px;color:var(--gold);text-align:center}
+input[type=range]{width:100%;accent-color:var(--gold);height:36px}
+.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:15px}
+textarea{min-height:130px;resize:vertical}
+nav{display:flex;gap:10px;margin-top:28px}
+.btn{border:0;border-radius:999px;padding:16px 28px;font-weight:700;background:var(--red);color:#fff}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.main{flex:1}
+.btn.ghost{background:transparent;border:1.5px solid var(--line)}
+.ticket{margin-top:28px;background:var(--ink);color:#201018;border-radius:18px;padding:24px;border-left:10px dashed var(--red)}
+.ticket b{font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:2px;display:block}
+.note{font-size:13px;color:var(--mute);margin-top:16px;line-height:1.5}
+.sr{position:absolute;left:-9999px}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo">INTERVAL</div><div class="part" id="part"></div></header>
+<div class="reel" id="reel" aria-hidden="true"></div>
+<div id="app"></div>
+</main>
+<script>
+// PASTE YOUR APPS SCRIPT WEB APP URL BETWEEN THE QUOTES
+const SHEET_URL = "";
+
+const o = (...a) => a;  // options are "emoji|label"
+const theatre = a => a.where && a.where.some(v => v === "Cinema hall");
+const streams = a => a.where && a.where.some(v => v === "Streaming apps");
+
+const SCREENER = [
+ {id:"consent",type:"one",q:"Are you happy to take part?",h:"It's anonymous. We don't ask for your name, phone or email. Answers are used for research on movie habits, and you can stop at any time before submitting.",opts:o("👍|Yes, I agree","✋|No thanks"),out:["No thanks"],list:1},
+ {id:"age",type:"one",q:"How old are you?",opts:o("🧒|Under 18","🎓|18–24","💼|25–29","🧭|30–34","🌳|35 or older"),out:["Under 18","35 or older"],list:1},
+ {id:"india",type:"one",q:"Do you currently live in India?",opts:o("🇮🇳|Yes","🌍|No"),out:["No"]},
+ {id:"recent",type:"one",q:"Have you watched a movie in the last 3 months?",h:"Cinema, streaming, TV, download: all count.",opts:o("🍿|Yes","🙅|No"),out:["No"]},
+ {id:"industry",type:"one",q:"Do you or a close family member work in film, streaming or market research?",opts:o("🎬|Yes","🙂|No"),out:["Yes"]}
+];
+
+const MAIN = [
+ {id:"frequency",type:"one",q:"How often do you watch movies?",opts:o("🔥|Almost daily","📅|2–3 times a week","🗓️|Once a week","🌙|2–3 times a month","🐢|Once a month or less"),list:1},
+ {id:"where",type:"many",q:"Where have you watched movies in the last 3 months?",h:"Pick all that apply.",opts:o("🏛️|Cinema hall","📱|Streaming apps","📺|TV channels","▶️|YouTube","💾|Downloads or shared files")},
+ {id:"platforms",type:"many",show:streams,q:"Which streaming apps do you use for movies?",h:"Pick all that apply.",opts:o("🔴|Netflix","📦|Prime Video","⭐|JioHotstar","🟣|ZEE5","🟡|Sony LIV","🌶️|Aha","☀️|Sun NXT","➕|Other")},
+ {id:"paying",type:"one",show:streams,q:"Who pays for your streaming?",opts:o("💳|I do","👨‍👩‍👧|Family","🤝|Shared with friends","🎁|Bundled with mobile or broadband","🆓|I only use free options"),list:1},
+ {id:"cinema_visits",type:"one",show:theatre,q:"How often do you go to the cinema?",opts:o("🎟️|Weekly or more","🗓️|2–3 times a month","🌙|Once a month","🍂|Every few months"),list:1},
+ {id:"spend",type:"slider",show:theatre,q:"What do you usually spend per person on one cinema trip?",h:"Include ticket, snacks and travel.",min:100,max:2000,step:50,start:500},
+ {id:"device",type:"one",q:"Which screen do you watch on most at home or on the go?",opts:o("📱|Phone","💻|Laptop","📺|TV","📟|Tablet","📽️|Projector","🚫|I only watch in cinemas")},
+ {id:"languages",type:"many",q:"Which languages do you watch movies in?",h:"Pick all that apply.",opts:o("🗣️|Hindi","🗣️|Telugu","🗣️|Tamil","🗣️|Malayalam","🗣️|Kannada","🗣️|Bengali","🗣️|Marathi","🗣️|Punjabi","🌐|English","🌏|Korean","➕|Other")},
+ {id:"genres",type:"rank",max:3,q:"Rank your top 3 genres",h:"Tap in order: favourite first. Tap again to remove.",opts:o("💥|Action","😂|Comedy","💘|Romance","🔪|Thriller","👻|Horror","🎭|Drama","🚀|Sci-fi or fantasy","🐉|Animation or anime","📜|Historical or biopic","🎥|Documentary")},
+ {id:"company",type:"one",q:"Who do you usually watch with?",opts:o("🧘|Alone","👯|Friends","❤️|Partner","👨‍👩‍👧|Family")},
+ {id:"discovery",type:"many",max:3,q:"How do you find out what to watch?",h:"Pick up to 3.",opts:o("🎞️|Trailers","💬|Friends and family","📸|Instagram reels","▶️|YouTube reviewers","⭐|IMDb or Letterboxd ratings","🤖|App recommendations","📰|News and critics")},
+ {id:"factors",type:"stars",q:"How much do these matter when you pick a movie?",h:"1 star: not at all. 5 stars: a lot.",rows:[["story","Story"],["cast","Actors"],["director","Director"],["reviews","Reviews and ratings"],["music","Music"],["visuals","Visual spectacle"]]},
+ {id:"window",type:"one",q:"A new movie you're curious about releases. What do you do?",opts:o("🎟️|Watch it in the first week","👂|Wait for word of mouth, then go","🛋️|Wait for it to stream","🤷|Watch whenever I come across it"),list:1},
+ {id:"barrier",type:"many",max:2,q:"What stops you from going to the cinema more?",h:"Pick up to 2.",opts:o("💸|Ticket price","🥤|Snack price","⏰|No time","🚗|Travel","🛋️|Home is comfier","🎬|Not enough good films","✅|Nothing stops me")},
+ {id:"gender",type:"one",q:"Which describes you?",opts:o("♀️|Woman","♂️|Man","⚧️|Non-binary or another","🤐|Prefer not to say")},
+ {id:"occupation",type:"one",q:"What do you do right now?",opts:o("🎓|Student","💼|Salaried","🏪|Self-employed","🏠|Homemaker","🔎|Looking for work","➕|Other")},
+ {id:"state",type:"select",q:"Which state or UT do you live in?",opts:"Andhra Pradesh,Arunachal Pradesh,Assam,Bihar,Chhattisgarh,Goa,Gujarat,Haryana,Himachal Pradesh,Jharkhand,Karnataka,Kerala,Madhya Pradesh,Maharashtra,Manipur,Meghalaya,Mizoram,Nagaland,Odisha,Punjab,Rajasthan,Sikkim,Tamil Nadu,Telangana,Tripura,Uttar Pradesh,Uttarakhand,West Bengal,Andaman and Nicobar Islands,Chandigarh,Dadra and Nagar Haveli and Daman and Diu,Delhi,Jammu and Kashmir,Ladakh,Lakshadweep,Puducherry".split(",")},
+ {id:"memory",type:"text",optional:1,q:"Last one: which recent movie stayed with you, and why?",h:"Optional. Please don't include personal details."}
+];
+
+const app = document.getElementById("app");
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+let answers = {}, stage = "intro", i = 0, started = Date.now(), id = uid();
+
+function el(tag, props = {}, ...kids){
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids); return n;
+}
+const questions = () => (stage === "screen" ? SCREENER : MAIN.filter(q => !q.show || q.show(answers)));
+
+function frame(part, done, total){
+  document.getElementById("part").textContent = part;
+  document.getElementById("reel").replaceChildren(...Array.from({length: total}, (_, k) => el("i", {className: k < done ? "on" : ""})));
+}
+function show(...nodes){
+  app.replaceChildren(el("div", {className:"screen"}, ...nodes));
+  scrollTo(0,0);
+  const h = app.querySelector("h2"); if (h){ h.tabIndex = -1; h.focus(); }
+}
+
+function intro(){
+  frame("", 0, 0);
+  const h = el("h1"); h.innerHTML = "What's your<br><em>movie story?</em>";
+  show(h,
+    el("p", {className:"hint", textContent:"A 4-minute survey on how India's 18–34s watch films. A few quick checks first, then the main feature."}),
+    el("nav", {}, el("button", {className:"btn main", textContent:"Start the show", onclick(){ stage="screen"; i=0; started=Date.now(); render(); }})),
+    ...(SHEET_URL ? [] : [el("p", {className:"note", textContent:"Preview mode: no Sheet is connected, so answers are not saved."})]));
+}
+
+function render(){
+  const list = questions(), q = list[i];
+  frame(stage === "screen" ? "Pre-screener" : "Main survey", i + 1, list.length);
+  const next = el("button", {className:"btn main", textContent: stage === "main" && i === list.length-1 ? "Submit" : "Next", onclick: advance});
+  const body = el("div");
+  const valid = () => {
+    const v = answers[q.id];
+    if (q.optional) return true;
+    if (q.type === "stars") return q.rows.every(([k]) => answers[k]);
+    if (q.type === "rank") return v && v.length === q.max;
+    return Array.isArray(v) ? v.length > 0 : !!v;
+  };
+  const refresh = () => next.disabled = !valid();
+
+  if (["one","many","rank"].includes(q.type)){
+    body.className = "grid" + (q.list ? " list" : "");
+    const buttons = q.opts.map(s => {
+      const [emoji, label] = s.split("|");
+      const b = el("button", {type:"button", className:"opt"}, el("span", {className:"e", textContent:emoji, ariaHidden:"true"}), el("span", {textContent:label}));
+      b.dataset.v = label;
+      b.onclick = () => {
+        if (q.type === "one") answers[q.id] = label;
+        else {
+          let v = [...(answers[q.id] || [])];
+          const exclusive = x => x === "Nothing stops me";
+          if (v.includes(label)) v = v.filter(x => x !== label);
+          else if (exclusive(label)) v = [label];
+          else { v = v.filter(x => !exclusive(x)); if (!q.max || v.length < q.max) v.push(label); }
+          answers[q.id] = v;
+        }
+        paint(); refresh();
+      };
+      return b;
+    });
+    const paint = () => buttons.forEach(b => {
+      const v = answers[q.id], label = b.dataset.v;
+      const on = Array.isArray(v) ? v.includes(label) : v === label;
+      b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on);
+      b.querySelector(".badge")?.remove();
+      if (on && q.type === "rank") b.append(el("span", {className:"badge", textContent: v.indexOf(label) + 1}));
+    });
+    body.append(...buttons); paint();
+  }
+  if (q.type === "stars"){
+    q.rows.forEach(([key, name]) => {
+      const stars = el("div", {className:"stars"});
+      const paint = () => [...stars.children].forEach((s, k) => { s.classList.toggle("on", k < (answers[key]||0)); s.setAttribute("aria-pressed", answers[key] === k+1); });
+      for (let n = 1; n <= 5; n++) stars.append(el("button", {type:"button", textContent:"★", ariaLabel:`${name}: ${n} of 5`, onclick(){ answers[key] = n; paint(); refresh(); }}));
+      paint(); body.append(el("div", {className:"row"}, el("span", {textContent:name}), stars));
+    });
+  }
+  if (q.type === "slider"){
+    answers[q.id] ??= q.start;
+    const fmt = v => "₹" + Number(v).toLocaleString("en-IN") + (v >= q.max ? "+" : "");
+    const big = el("div", {className:"big", textContent: fmt(answers[q.id])});
+    const r = el("input", {type:"range", min:q.min, max:q.max, step:q.step, ariaLabel:q.q});
+    r.value = answers[q.id];
+    r.oninput = () => { answers[q.id] = Number(r.value); big.textContent = fmt(r.value); };
+    body.append(big, r, el("div", {className:"ends"}, el("span", {textContent:fmt(q.min)}), el("span", {textContent:fmt(q.max)})));
+  }
+  if (q.type === "select"){
+    const s = el("select", {ariaLabel:q.q}, el("option", {value:"", textContent:"Choose one"}), ...q.opts.map(x => el("option", {textContent:x})));
+    s.value = answers[q.id] || "";
+    s.onchange = () => { answers[q.id] = s.value; refresh(); };
+    body.append(s);
+  }
+  if (q.type === "text"){
+    const t = el("textarea", {maxLength:500, ariaLabel:q.q, placeholder:"Type here..."});
+    t.value = answers[q.id] || "";
+    t.oninput = () => answers[q.id] = t.value.trim();
+    body.append(t);
+  }
+
+  refresh();
+  const nav = el("nav", {}, next);
+  if (i > 0 || stage === "main") nav.prepend(el("button", {className:"btn ghost", textContent:"Back", onclick: back}));
+  show(el("h2", {textContent:q.q}), el("p", {className:"hint", textContent:q.h || ""}), body, nav);
+}
+
+function back(){
+  if (i > 0) i--; else { stage = "screen"; i = SCREENER.length - 1; }
+  render();
+}
+
+function advance(){
+  const q = questions()[i];
+  if (stage === "screen" && q.out.includes(answers[q.id])) return screenOut(q.id);
+  i++;
+  if (i < questions().length) return render();
+  if (stage === "screen") return interval();
+  submit();
+}
+
+function interval(){
+  frame("Interval", 1, 1);
+  show(el("h2", {textContent:"You're in! 🎉"}),
+    el("p", {className:"hint", textContent:"Grab your popcorn. The main feature is about 3 minutes."}),
+    el("nav", {}, el("button", {className:"btn main", textContent:"Continue", onclick(){ stage="main"; i=0; render(); }})));
+}
+
+function screenOut(reason){
+  // only the reason is recorded, never the answers
+  if (SHEET_URL && reason !== "consent") send({type:"screened_out", id, reason}).catch(() => {});
+  if (SHEET_URL) try { localStorage.setItem("interval_done", "1"); } catch(e){}
+  end("Thanks for stopping by", "This survey isn't a match this time, but we appreciate your interest.");
+}
+
+async function send(data){
+  // text/plain keeps the browser from sending a preflight, which Apps Script can't answer
+  const r = await fetch(SHEET_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(data)});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error);
+}
+
+async function submit(){
+  const data = {type:"complete", id, seconds: Math.round((Date.now()-started)/1000)};
+  SCREENER.forEach(q => data[q.id] = answers[q.id]);
+  MAIN.forEach(q => {
+    if (q.show && !q.show(answers)) return;   // drop answers to questions that no longer apply
+    if (q.type === "stars") q.rows.forEach(([k]) => data[k] = answers[k]);
+    else if (q.type === "rank") (answers[q.id]||[]).forEach((v, k) => data["genre_" + (k+1)] = v);
+    else data[q.id] = Array.isArray(answers[q.id]) ? answers[q.id].join(", ") : answers[q.id];
+  });
+  show(el("h2", {textContent:"Rolling the credits..."}));
+  try {
+    if (SHEET_URL){ await send(data); try { localStorage.setItem("interval_done", "1"); } catch(e){} }
+    end("That's a wrap!", SHEET_URL ? "Your answers are saved. Thank you." : "Preview complete. Nothing was saved.", answers.genres?.[0]);
+  } catch(e){
+    show(el("h2", {textContent:"That didn't go through"}),
+      el("p", {className:"hint", textContent:"Check your connection and try again. Your answers are still here."}),
+      el("nav", {}, el("button", {className:"btn main", textContent:"Try again", onclick: submit})));
+  }
+}
+
+function end(title, text, genre){
+  frame("The end", 1, 1);
+  const nodes = [el("h2", {textContent:title}), el("p", {className:"hint", textContent:text})];
+  if (genre) nodes.push(el("div", {className:"ticket"}, el("span", {textContent:"Admit one"}), el("b", {textContent:genre + " fan"}), el("span", {textContent:"Ticket no. " + id.slice(-6).toUpperCase()})));
+  show(...nodes);
+}
+
+let done = false;
+try { done = SHEET_URL && localStorage.getItem("interval_done"); } catch(e){}
+done ? end("You've already taken part", "Thanks! One response per person.") : intro();
+</script>
+</body>
+</html>
