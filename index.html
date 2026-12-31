@@ -226,7 +226,7 @@ function interval(){
 function screenOut(reason){
   // only the reason is recorded, never the answers
   if (SHEET_URL && reason !== "consent") send({type:"screened_out", id, reason}).catch(() => {});
-  if (SHEET_URL) try { localStorage.setItem("interval_done", "1"); } catch(e){}
+  if (SHEET_URL && reason !== "consent") try { localStorage.setItem("interval_done_v2", "1"); } catch(e){}
   end("Thanks for stopping by", "This survey isn't a match this time, but we appreciate your interest.");
 }
 
@@ -248,7 +248,7 @@ async function submit(){
   });
   show(el("h2", {textContent:"Rolling the credits..."}));
   try {
-    if (SHEET_URL){ await send(data); try { localStorage.setItem("interval_done", "1"); } catch(e){} }
+    if (SHEET_URL){ await send(data); try { localStorage.setItem("interval_done_v2", "1"); } catch(e){} }
     end("That's a wrap!", SHEET_URL ? "Your answers are saved. Thank you." : "Preview complete. Nothing was saved.", answers.genres?.[0]);
   } catch(e){
     show(el("h2", {textContent:"That didn't go through"}),
@@ -265,7 +265,7 @@ function end(title, text, genre){
 }
 
 let done = false;
-try { done = SHEET_URL && localStorage.getItem("interval_done"); } catch(e){}
+try { done = SHEET_URL && localStorage.getItem("interval_done_v2"); } catch(e){}
 done ? end("You've already taken part", "Thanks! One response per person.") : intro();
 </script>
 </body>
